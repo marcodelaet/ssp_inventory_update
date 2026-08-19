@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSP Inventory Update</title>
+    <link rel="icon" href="/inventario/favicon.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/inventario/assets/css/app.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">📺</div>
+                <div>
+                    <h1>SSP Inventory</h1>
+                    <span>Gestão de Inventário</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-page="import">
+                    <span class="nav-icon">📤</span> Importar
+                </a>
+                <a href="#" class="nav-item" data-page="changes">
+                    <span class="nav-icon">🔄</span> Alterações
+                    <span class="badge" id="pending-badge" style="display:none">0</span>
+                </a>
+                <a href="#" class="nav-item" data-page="normalize">
+                    <span class="nav-icon">🔗</span> Normalização
+                </a>
+                <a href="#" class="nav-item" data-page="search">
+                    <span class="nav-icon">🔍</span> Pesquisar
+                </a>
+                <a href="#" class="nav-item" data-page="checking">
+                    <span class="nav-icon">✅</span> Checking
+                </a>
+                <a href="#" class="nav-item" data-page="rules">
+                    <span class="nav-icon">⚙️</span> Regras
+                </a>
+                <a href="#" class="nav-item" data-page="export">
+                    <span class="nav-icon">📥</span> Exportar SSP
+                </a>
+                <a href="#" class="nav-item" data-page="security" id="nav-security" style="display:none">
+                    <span class="nav-icon">🔐</span> Segurança
+                </a>
+                <a href="#" class="nav-item" data-page="users" id="nav-users" style="display:none">
+                    <span class="nav-icon">👥</span> Usuários
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div id="sidebar-user" class="sidebar-user"></div>
+                <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-logout">Sair</button>
+                <small>Invian · OnSign · Planning</small>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- Dashboard -->
+            <section id="page-dashboard" class="page active">
+                <header class="page-header">
+                    <h2>Dashboard</h2>
+                    <p>Visão geral do inventário de telas</p>
+                </header>
+                <div class="stats-grid" id="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon planning">📋</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-planning">-</span>
+                            <span class="stat-label">Planning</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon onsign">🖥️</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-onsign">-</span>
+                            <span class="stat-label">OnSign</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon invian">📡</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-invian">-</span>
+                            <span class="stat-label">Invian</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon links">🔗</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-links">-</span>
+                            <span class="stat-label">Vínculos</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Atividade Recente</h3>
+                    <div id="recent-logs" class="log-list"></div>
+                </div>
+            </section>
+
+            <!-- Import -->
+            <section id="page-import" class="page">
+                <header class="page-header">
+                    <h2>Importar Inventário</h2>
+                    <p>Envie planilhas Excel do Invian, OnSign ou Planning</p>
+                </header>
+                <div class="card">
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">📁</div>
+                        <h3>Arraste o arquivo Excel aqui</h3>
+                        <p>ou clique para selecionar</p>
+                        <p class="upload-hint">Formatos: .xlsx · Identificação automática da base</p>
+                        <input type="file" id="file-input" accept=".xlsx,.xls" hidden>
+                    </div>
+                    <div id="upload-result" class="upload-result" style="display:none"></div>
+                </div>
+            </section>
+
+            <!-- Changes -->
+            <section id="page-changes" class="page">
+                <header class="page-header">
+                    <h2>Alterações Pendentes</h2>
+                    <p>Revise e aprove ou rejeite mudanças detectadas</p>
+                </header>
+                <div id="changes-list"></div>
+            </section>
+
+            <!-- Normalize -->
+            <section id="page-normalize" class="page">
+                <header class="page-header">
+                    <h2>Normalização de Dados</h2>
+                    <p>Cruzamento entre bases e identificação de vínculos</p>
+                    <button class="btn btn-primary" id="btn-auto-match">Executar Auto-Match</button>
+                </header>
+                <div class="normalize-stats" id="normalize-stats"></div>
+                <div class="tabs">
+                    <button class="tab active" data-tab="onsign-matched">OnSign ✓</button>
+                    <button class="tab" data-tab="onsign-unmatched">OnSign ✗</button>
+                    <button class="tab" data-tab="invian-matched">Invian ✓</button>
+                    <button class="tab" data-tab="invian-unmatched">Invian ✗</button>
+                </div>
+                <div class="normalize-toolbar">
+                    <input type="text" id="normalize-search" placeholder="Buscar player, unidade, planning code, cidade..." autocomplete="off">
+                    <select id="normalize-network">
+                        <option value="">Todas as redes</option>
+                    </select>
+                    <span id="normalize-result-count" class="normalize-result-count"></span>
+                </div>
+                <div id="normalize-content" class="card"></div>
+            </section>
+
+            <!-- Search -->
+            <section id="page-search" class="page">
+                <header class="page-header">
+                    <h2>Pesquisar Telas</h2>
+                    <p>Busque em qualquer base e veja dados vinculados</p>
+                </header>
+                <div class="search-bar">
+                    <input type="text" id="search-input" placeholder="Código, nome, rede, cidade..." autocomplete="off">
+                    <select id="search-source">
+                        <option value="">Todas as bases</option>
+                        <option value="planning">Planning</option>
+                        <option value="onsign">OnSign</option>
+                        <option value="invian">Invian</option>
+                    </select>
+                    <select id="search-network">
+                        <option value="">Todas as redes</option>
+                    </select>
+                    <button class="btn btn-primary" id="btn-search">Buscar</button>
+                </div>
+                <div id="search-results"></div>
+            </section>
+
+            <!-- Checking -->
+            <section id="page-checking" class="page">
+                <header class="page-header">
+                    <h2>Checking de Cadastro</h2>
+                    <p>Identifique inconsistências de endereço, coordenadas, resolução e dimensões</p>
+                </header>
+                <div class="card checking-toolbar">
+                    <div class="checking-filters">
+                        <select id="checking-source">
+                            <option value="all">Todas as bases</option>
+                            <option value="planning">Planning</option>
+                            <option value="onsign">OnSign</option>
+                            <option value="invian">Invian</option>
+                        </select>
+                        <select id="checking-network">
+                            <option value="">Todas as redes</option>
+                        </select>
+                        <select id="checking-type">
+                            <option value="">Todos os tipos</option>
+                            <option value="address_components">CEP, bairro, cidade, estado, país</option>
+                            <option value="address_street">Logradouro e número</option>
+                            <option value="address_incomplete">Endereço incompleto (legado)</option>
+                            <option value="missing_address">Sem endereço (legado)</option>
+                            <option value="geo_mismatch">Coordenadas x endereço</option>
+                            <option value="invalid_resolution">Resolução inválida</option>
+                            <option value="resolution_parse">Normalizar resolução</option>
+                            <option value="invalid_dimensions">Dimensões inválidas</option>
+                            <option value="dimension_conversion">Converter dimensões p/ cm</option>
+                        </select>
+                        <button class="btn btn-primary" id="btn-run-checking">Executar Checking</button>
+                    </div>
+                    <p class="form-hint">Geocodificação usa OpenStreetMap (Nominatim). Limite de 15 consultas por execução; resultados são cacheados.</p>
+                </div>
+                <div class="checking-stats" id="checking-stats"></div>
+                <div class="card checking-display-filters hidden" id="checking-display-filters">
+                    <div class="checking-display-filters-header">
+                        <div>
+                            <strong>Filtrar resultados</strong>
+                            <p class="form-hint">Filtros locais sobre a lista já processada — não é necessário executar o checking novamente.</p>
+                        </div>
+                        <div id="checking-result-count" class="checking-result-count"></div>
+                    </div>
+                    <div class="checking-display-filters-body">
+                        <div class="form-group checking-filter-keyword-group">
+                            <label for="checking-filter-keyword">Palavra-chave</label>
+                            <input
+                                type="search"
+                                id="checking-filter-keyword"
+                                placeholder="Unidade, logradouro, bairro, cidade, estado, CEP..."
+                                autocomplete="off"
+                            >
+                        </div>
+                        <div class="checking-filter-group">
+                            <span class="checking-filter-label">Origem</span>
+                            <div class="checking-filter-options">
+                                <label class="checking-filter-option">
+                                    <input type="checkbox" class="checking-filter-input" name="checking-filter-source" value="planning">
+                                    Planning
+                                </label>
+                                <label class="checking-filter-option">
+                                    <input type="checkbox" class="checking-filter-input" name="checking-filter-source" value="onsign">
+                                    OnSign
+                                </label>
+                                <label class="checking-filter-option">
+                                    <input type="checkbox" class="checking-filter-input" name="checking-filter-source" value="invian">
+                                    Invian
+                                </label>
+                            </div>
+                        </div>
+                        <div class="checking-filter-group checking-filter-group-types">
+                            <span class="checking-filter-label">Tipo de problema</span>
+                            <div class="checking-filter-options" id="checking-filter-types"></div>
+                        </div>
+                        <div class="checking-filter-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" id="checking-filter-clear">Limpar filtros</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="checking-results"></div>
+            </section>
+
+            <!-- Rules -->
+            <section id="page-rules" class="page">
+                <header class="page-header">
+                    <h2>Regras de Cruzamento</h2>
+                    <p>Crie fórmulas para identificar padrões de mapeamento</p>
+                </header>
+                <div class="card">
+                    <h3>Nova Regra</h3>
+                    <form id="rule-form" class="form-grid">
+                        <div class="form-group">
+                            <label>Nome</label>
+                            <input type="text" name="name" required placeholder="Ex: Extrair código OnSign">
+                        </div>
+                        <div class="form-group">
+                            <label>Sistema Origem</label>
+                            <select name="source_system" required>
+                                <option value="onsign">OnSign</option>
+                                <option value="invian">Invian</option>
+                            </select>
+                        </div>
+                        <div class="form-group full">
+                            <label>Fórmula</label>
+                            <input type="text" name="formula" required placeholder='Ex: REGEX({Nome do Player}, "(\d{4}-[A-Z]{3}-T\d{2})")'>
+                            <small>Variáveis: {Nome do Player}, {Unidade}, {Face} · Funções: UPPER, LOWER, TRIM, LEFT, RIGHT, REGEX, EXTRACT, CONCAT</small>
+                        </div>
+                        <div class="form-group full">
+                            <label>Descrição</label>
+                            <textarea name="description" rows="2"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" id="btn-test-rule">Testar</button>
+                            <button type="submit" class="btn btn-primary">Salvar Regra</button>
+                        </div>
+                    </form>
+                    <div id="rule-test-results"></div>
+                </div>
+                <div class="card">
+                    <h3>Regras Ativas</h3>
+                    <div id="rules-list"></div>
+                </div>
+            </section>
+
+            <!-- Export -->
+            <section id="page-export" class="page">
+                <header class="page-header">
+                    <h2>Exportar para SSP</h2>
+                    <p>Gere planilhas no formato exigido por cada SSP</p>
+                </header>
+                <div class="ssp-grid">
+                    <div class="ssp-card" data-ssp="adsmovil">
+                        <div class="ssp-logo">Adsmovil</div>
+                        <p>Upload inventário Adsmovil</p>
+                        <button class="btn btn-primary btn-export">Exportar</button>
+                    </div>
+                    <div class="ssp-card" data-ssp="hivestack">
+                        <div class="ssp-logo">Hivestack</div>
+                        <p>Perion Master Inventory</p>
+                        <button class="btn btn-primary btn-export">Exportar</button>
+                    </div>
+                    <div class="ssp-card" data-ssp="admooh">
+                        <div class="ssp-logo">Admooh</div>
+                        <p>Bulk Import Base</p>
+                        <button class="btn btn-primary btn-export">Exportar</button>
+                    </div>
+                    <div class="ssp-card" data-ssp="outcon">
+                        <div class="ssp-logo">Outcon</div>
+                        <p>Planilha POD's</p>
+                        <button class="btn btn-primary btn-export">Exportar</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Histórico de Exportações</h3>
+                    <div id="export-history"></div>
+                </div>
+            </section>
+
+            <!-- Segurança -->
+            <section id="page-security" class="page">
+                <header class="page-header">
+                    <h2>Segurança da conta</h2>
+                    <p>Alteração de senha e verificação em dois fatores</p>
+                </header>
+                <div class="card">
+                    <h3>Alterar senha</h3>
+                    <form id="security-change-password-form" class="form-grid">
+                        <div class="form-group">
+                            <label for="security-current-password">Senha atual</label>
+                            <input type="password" id="security-current-password" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="security-new-password">Nova senha</label>
+                            <input type="password" id="security-new-password" autocomplete="new-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="security-confirm-password">Confirmar nova senha</label>
+                            <input type="password" id="security-confirm-password" autocomplete="new-password" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">Salvar nova senha</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Verificação em dois fatores</h3>
+                    <p id="security-2fa-status" class="form-hint"></p>
+                    <div id="security-totp-setup" class="hidden">
+                        <button type="button" class="btn btn-secondary" id="btn-setup-totp">Conectar autenticador por QR Code</button>
+                        <p class="form-hint">Use Google Authenticator ou Microsoft Authenticator para reforçar o login.</p>
+                    </div>
+                    <div id="security-totp-enabled" class="hidden">
+                        <button type="button" class="btn btn-secondary" id="btn-disable-totp">Remover autenticador</button>
+                    </div>
+                    <form id="security-2fa-method-form" class="form-grid" style="margin-top:16px">
+                        <div class="form-group">
+                            <label for="security-2fa-method">Método no login</label>
+                            <select id="security-2fa-method">
+                                <option value="none">Desativado</option>
+                                <option value="totp">Autenticador (Google / Microsoft)</option>
+                                <option value="email">E-mail</option>
+                                <option value="sms">SMS</option>
+                                <option value="whatsapp">WhatsApp</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="security-2fa-password">Senha atual</label>
+                            <input type="password" id="security-2fa-password" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">Atualizar método</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Usuários -->
+            <section id="page-users" class="page">
+                <header class="page-header">
+                    <h2>Usuários</h2>
+                    <p>Gerenciamento de acessos ao sistema</p>
+                </header>
+                <div class="card">
+                    <div class="page-actions">
+                        <button type="button" class="btn btn-primary" id="btn-create-user">Novo usuário</button>
+                    </div>
+                    <div class="table-wrap" id="users-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Usuário</th>
+                                    <th>E-mail</th>
+                                    <th>Telefone</th>
+                                    <th>Perfil</th>
+                                    <th>Status</th>
+                                    <th>2FA</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Login -->
+    <div class="auth-gate" id="auth-gate">
+        <div class="auth-gate-card card">
+            <div class="auth-gate-brand">
+                <div class="brand-icon">📺</div>
+                <div>
+                    <h2>SSP Inventory</h2>
+                    <p>Acesso seguro ao sistema</p>
+                </div>
+            </div>
+            <div id="auth-gate-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title"></h3>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loading-overlay" aria-live="polite" aria-busy="true">
+        <div class="loading-panel">
+            <div class="loading-spinner" id="loading-spinner"></div>
+            <div class="loading-icon" id="loading-icon" aria-hidden="true">⏳</div>
+            <p class="loading-title">Aguarde</p>
+            <p class="loading-message" id="loading-message">Processando...</p>
+            <p class="loading-hint">Não feche esta página até a operação terminar.</p>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.js"></script>
+    <script src="/inventario/assets/js/auth.js"></script>
+    <script src="/inventario/assets/js/app.js"></script>
+</body>
+</html>

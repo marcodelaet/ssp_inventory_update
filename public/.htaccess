@@ -1,0 +1,13 @@
+RewriteEngine On
+RewriteBase /inventario/
+
+# API routes
+RewriteRule ^api/(.*)$ api/index.php [QSA,L]
+
+# Storage downloads
+RewriteRule ^storage/(.*)$ ../storage/$1 [L]
+
+# SPA fallback
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
