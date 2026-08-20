@@ -1802,16 +1802,29 @@ body.loading-active .loading-overlay {
 
 .auth-form input,
 .auth-form select,
-#security-change-password-form input,
-#security-2fa-method-form input,
+#security-change-password-form input:not(.form-autofill-username),
+#security-2fa-method-form input:not(.form-autofill-username),
 #security-2fa-method-form select {
     width: 100%;
+    max-width: 100%;
     padding: 10px 12px;
     background: var(--bg-hover);
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--text-primary);
     font-family: inherit;
+}
+
+.form-autofill-username {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .btn-block {

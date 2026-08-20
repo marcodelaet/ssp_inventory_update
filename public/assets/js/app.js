@@ -31,7 +31,15 @@ const App = {
     },
 
     onAuthenticated() {
+        this.syncAutofillUsername();
         this.loadDashboard();
+    },
+
+    syncAutofillUsername() {
+        const username = AuthUI.user?.username || '';
+        document.querySelectorAll('.form-autofill-username').forEach(input => {
+            input.value = username;
+        });
     },
 
     get isLoading() {
@@ -42,6 +50,14 @@ const App = {
         this.loadingDepth++;
         this.loadingMessage = message;
         this.loadingKind = kind;
+        this.updateLoadingOverlay();
+    },
+
+    setLoadingMessage(message, kind = null) {
+        this.loadingMessage = message;
+        if (kind !== null) {
+            this.loadingKind = kind;
+        }
         this.updateLoadingOverlay();
     },
 
@@ -191,11 +207,16 @@ const App = {
                     }
                 }
 
-                const res = await fetch(this.apiUrl(endpoint), {
+                const fetchOptions = {
                     ...options,
                     headers,
                     credentials: 'same-origin',
-                });
+                };
+                if (meta.timeoutMs && !fetchOptions.signal) {
+                    fetchOptions.signal = AbortSignal.timeout(meta.timeoutMs);
+                }
+
+                const res = await fetch(this.apiUrl(endpoint), fetchOptions);
                 const contentType = res.headers.get('content-type') || '';
                 const text = await res.text();
 
@@ -228,6 +249,16 @@ const App = {
                 }
                 return data;
             } catch (err) {
+                if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+                    const timeoutErr = new Error(
+                        'Tempo esgotado aguardando o servidor. Tente filtrar por base/rede ou reduzir o escopo.'
+                    );
+                    if (!skipAuthRedirect) {
+                        this.toast(timeoutErr.message, 'error');
+                        timeoutErr._toastShown = true;
+                    }
+                    throw timeoutErr;
+                }
                 if (!err._toastShown && !skipAuthRedirect) {
                     this.toast(err.message, 'error');
                     err._toastShown = true;
@@ -1760,7 +1791,7 @@ const App = {
 
                 for (let i = 0; i < sources.length; i++) {
                     if (sources.length > 1) {
-                        this.showLoading(
+                        this.setLoadingMessage(
                             `Checking base ${i + 1}/${sources.length} (${sources[i]})...`,
                             'checking'
                         );
@@ -1774,7 +1805,10 @@ const App = {
                     if (network) params.set('network', network);
                     if (type) params.set('types', type);
 
-                    const batch = await this.fetch(`/checking?${params.toString()}`, { skipLoading: true });
+                    const batch = await this.fetch(`/checking?${params.toString()}`, {}, {
+                        skipLoading: true,
+                        timeoutMs: 120000,
+                    });
                     merged.issues.push(...(batch.issues || []));
                     for (const [key, value] of Object.entries(batch.summary || {})) {
                         if (Object.prototype.hasOwnProperty.call(merged.summary, key)) {
@@ -3966,6 +4000,8 @@ const App = {
 
         document.getElementById('security-totp-setup')?.classList.toggle('hidden', user.totp_enabled);
         document.getElementById('security-totp-enabled')?.classList.toggle('hidden', !user.totp_enabled);
+
+        this.syncAutofillUsername();
     },
 
     renderTotpQrDataUrl(provisioningUri) {

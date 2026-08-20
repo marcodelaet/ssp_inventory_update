@@ -342,6 +342,7 @@
                 <div class="card">
                     <h3>Alterar senha</h3>
                     <form id="security-change-password-form" class="form-grid">
+                        <input type="text" name="username" autocomplete="username" class="form-autofill-username" tabindex="-1" aria-hidden="true">
                         <div class="form-group">
                             <label for="security-current-password">Senha atual</label>
                             <input type="password" id="security-current-password" autocomplete="current-password" required>
@@ -370,6 +371,7 @@
                         <button type="button" class="btn btn-secondary" id="btn-disable-totp">Remover autenticador</button>
                     </div>
                     <form id="security-2fa-method-form" class="form-grid" style="margin-top:16px">
+                        <input type="text" name="username" autocomplete="username" class="form-autofill-username" tabindex="-1" aria-hidden="true">
                         <div class="form-group">
                             <label for="security-2fa-method">Método no login</label>
                             <select id="security-2fa-method">
